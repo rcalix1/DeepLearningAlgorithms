@@ -8,6 +8,80 @@
 ## Code Example
 
 
+
+# Transfer Learning with CNNs
+
+## Objective
+
+Demonstrate how a pretrained convolutional neural network (CNN)
+can be adapted to a new classification problem without training
+the entire network from scratch.
+
+## Dataset
+
+CIFAR-10 contains color images belonging to 10 classes,
+including airplanes, automobiles, birds, cats, and dogs.
+
+This example uses 2,000 training images and 1,000 testing images
+to reduce computation time.
+
+## Method
+
+1. Load ResNet18 pretrained on ImageNet.
+2. Freeze all pretrained network parameters.
+3. Replace the final classification layer with a new layer
+   containing 10 outputs.
+4. Train only the new classification layer.
+5. Evaluate classification accuracy on the test dataset.
+
+## Key Code
+
+Load the pretrained model:
+
+    model = models.resnet18(weights="DEFAULT")
+
+Freeze the pretrained parameters:
+
+    for param in model.parameters():
+        param.requires_grad = False
+
+Replace the final classification layer:
+
+    model.fc = nn.Linear(512, 10)
+
+## Experiment
+
+Run the program with pretrained weights:
+
+    model = models.resnet18(weights="DEFAULT")
+
+Then repeat the experiment with randomly initialized weights:
+
+    model = models.resnet18(weights=None)
+
+Compare the classification accuracy of both models.
+Keep the remaining code unchanged to isolate the effect
+of pretrained features.
+
+## Discussion
+
+- Why are pretrained features useful for new tasks?
+- Why does freezing layers reduce training costs?
+- What happens when the pretrained weights are removed?
+- How could unfreezing additional layers improve performance?
+
+## Key Takeaway
+
+Transfer learning allows us to reuse previously learned
+features to solve new problems with less training data
+and computational effort.
+
+In this example, less than 0.05% of the network parameters
+are trained.
+
+
+
+
 ```python
 
 
