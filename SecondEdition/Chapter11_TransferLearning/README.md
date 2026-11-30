@@ -296,14 +296,14 @@ for param in model.distilbert.parameters():
 def prepare(data):
 
     x = tokenizer(
-        data["text"],
+        list(data["text"]),
         padding=True,
         truncation=True,
         max_length=128,
         return_tensors="pt"
     )
 
-    y = torch.tensor(data["label"])
+    y = torch.tensor(list(data["label"]))
 
     return x, y
 
