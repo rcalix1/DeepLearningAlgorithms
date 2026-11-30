@@ -264,7 +264,7 @@ from datasets import load_dataset
 # 1. Load dataset
 # --------------------------------------------------
 
-data = load_dataset("imdb")
+data = load_dataset("stanfordnlp/imdb")
 
 train_data = data["train"].shuffle(seed=42).select(range(200))
 test_data = data["test"].shuffle(seed=42).select(range(100))
