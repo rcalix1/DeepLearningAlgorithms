@@ -242,7 +242,153 @@ print("Trainable parameters:", trainable_params)
 
 
 
+## LLMs
 
+
+* pip install torch transformers datasets
+
+
+
+
+```python
+
+
+
+
+import torch
+import torch.nn as nn
+from transformers import AutoTokenizer, AutoModelForSequenceClassification
+from datasets import load_dataset
+
+# --------------------------------------------------
+# 1. Load dataset
+# --------------------------------------------------
+
+data = load_dataset("imdb")
+
+train_data = data["train"].shuffle(seed=42).select(range(200))
+test_data = data["test"].shuffle(seed=42).select(range(100))
+
+# --------------------------------------------------
+# 2. Load pretrained LLM and tokenizer
+# --------------------------------------------------
+
+tokenizer = AutoTokenizer.from_pretrained(
+    "distilbert-base-uncased"
+)
+
+model = AutoModelForSequenceClassification.from_pretrained(
+    "distilbert-base-uncased",
+    num_labels=2
+)
+
+# --------------------------------------------------
+# 3. Freeze pretrained transformer
+# --------------------------------------------------
+
+for param in model.distilbert.parameters():
+    param.requires_grad = False
+
+# --------------------------------------------------
+# 4. Prepare data
+# --------------------------------------------------
+
+def prepare(data):
+
+    x = tokenizer(
+        data["text"],
+        padding=True,
+        truncation=True,
+        max_length=128,
+        return_tensors="pt"
+    )
+
+    y = torch.tensor(data["label"])
+
+    return x, y
+
+X_train, Y_train = prepare(train_data)
+X_test, Y_test = prepare(test_data)
+
+# --------------------------------------------------
+# 5. Optimizer and loss
+# --------------------------------------------------
+
+optimizer = torch.optim.Adam(
+    filter(lambda p: p.requires_grad, model.parameters()),
+    lr=0.001
+)
+
+criterion = nn.CrossEntropyLoss()
+
+# --------------------------------------------------
+# 6. Train classification head
+# --------------------------------------------------
+
+model.eval()
+
+for epoch in range(5):
+
+    total_loss = 0
+
+    for i in range(0, len(Y_train), 16):
+
+        x = {
+            k: v[i:i+16]
+            for k, v in X_train.items()
+        }
+
+        y = Y_train[i:i+16]
+
+        optimizer.zero_grad()
+
+        output = model(**x).logits
+        loss = criterion(output, y)
+
+        loss.backward()
+        optimizer.step()
+
+        total_loss += loss.item()
+
+    print("Epoch:", epoch + 1, "Loss:", total_loss)
+
+# --------------------------------------------------
+# 7. Evaluate
+# --------------------------------------------------
+
+with torch.no_grad():
+
+    output = model(**X_test).logits
+    predicted = output.argmax(dim=1)
+
+    accuracy = (predicted == Y_test).float().mean()
+
+print("Accuracy:", accuracy.item() * 100, "%")
+
+# --------------------------------------------------
+# 8. Test custom sentences
+# --------------------------------------------------
+
+sentences = [
+    "This movie was absolutely wonderful.",
+    "This movie was terrible and boring."
+]
+
+x = tokenizer(
+    sentences, padding=True, return_tensors="pt"
+)
+
+with torch.no_grad():
+    predicted = model(**x).logits.argmax(dim=1)
+
+for sentence, label in zip(sentences, predicted):
+    print(sentence, ":", "Positive" if label == 1 else "Negative")
+
+
+
+
+
+```
 
 
 
